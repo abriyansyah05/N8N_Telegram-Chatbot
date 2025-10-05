@@ -1,0 +1,346 @@
+{
+  "name": "AI News Companion Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "fileSelector": "C:\\Users\\muhab\\Downloads\\articles.csv",
+        "options": {
+          "fileExtension": "csv",
+          "fileName": "articles"
+        }
+      },
+      "name": "Read CSV File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        112
+      ],
+      "id": "cccc51e9-500a-45ac-a851-8b2d92ac68f6",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "setAllData": false,
+        "options": {
+          "jsonParse": true
+        }
+      },
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        112
+      ],
+      "id": "0ab3e14f-e6ec-4c9c-8f2d-ae6f00c9cd45"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "_id,_source.publishdate,_source.title,_source.content",
+        "options": {
+          "includeBinary": false
+        }
+      },
+      "name": "Split Articles",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        112
+      ],
+      "id": "818ee307-2b60-42fe-8da6-09c9e980771d"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/chat?models=deepseek/deepseek-r1:free",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost:5678"
+            },
+            {
+              "name": "X-Title",
+              "value": "News Companion AI"
+            },
+            {
+              "name": "model",
+              "value": "deepseek/deepseek-r1:free"
+            },
+            {
+              "name": "messages",
+              "value": "={{ [{\"role\": \"user\", \"content\": \"YOUR_PROMPT_HERE\"}] }}"
+            },
+            {
+              "name": "temperature",
+              "value": "0.3"
+            },
+            {
+              "name": "max_tokens",
+              "value": "200"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"deepseek/deepseek-r1:free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Buatkan ringkasan 2 kalimat untuk berita berikut:\\n\\nJudul: {{ $json.title }}\\n\\nIsi: {{ $json.content }}\\n\\nBerikan hanya ringkasan tanpa penjelasan tambahan.\"\n    }\n  ],\n  \"temperature\": 0.3,\n  \"max_tokens\": 200\n}",
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "timeout": 3000
+        }
+      },
+      "name": "Generate Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -80,
+        16
+      ],
+      "id": "268eabbd-9b77-4ceb-9cdd-1b63fc579eaa",
+      "credentials": {
+        "oAuth1Api": {
+          "id": "3KvD7DRQVp2Xxcam",
+          "name": "Unnamed credential"
+        },
+        "httpHeaderAuth": {
+          "id": "2FXI65MSDPP139aU",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/chat?models=deepseek/deepseek-r1:free",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost:5678"
+            },
+            {
+              "name": "X-Title",
+              "value": "News Companion AI"
+            },
+            {
+              "name": "model",
+              "value": "deepseek/deepseek-r1:free"
+            },
+            {
+              "name": "messages",
+              "value": "={{ [{\"role\": \"user\", \"content\": \"YOUR_PROMPT_HERE\"}] }}"
+            },
+            {
+              "name": "temperature",
+              "value": "0.7"
+            },
+            {
+              "name": "max_tokens",
+              "value": "100"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"deepseek/deepseek-r1:free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Berdasarkan berita berikut, buatkan 1 pertanyaan menarik dalam bahasa Indonesia yang dapat memicu diskusi atau engagement dari pembaca:\\n\\nJudul: {{ $json.title }}\\n\\nRingkasan: {{ $json.content }}\\n\\nBerikan hanya pertanyaannya saja tanpa penjelasan tambahan. Gunakan gaya bahasa yang santai dan dekat dengan pembaca.\"\n    }\n  ],\n  \"temperature\": 0.7,\n  \"max_tokens\": 100\n}",
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "timeout": 3000
+        }
+      },
+      "name": "Generate Engagement Question",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -112,
+        192
+      ],
+      "id": "e0e3c35c-05ca-446b-a2fc-6c8811bd2dfb",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "2FXI65MSDPP139aU",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const summary = $input.first().json.choices[0].message.content.trim();\nconst question = $input.last().json.choices[0].message.content.trim();\nconst originalData = $('Split Articles').first().json;\n\nreturn {\n  article_id: originalData.id,\n  title: originalData.title,\n  category: originalData.category,\n  published_date: originalData.published_date,\n  ai_summary: summary,\n  engagement_question: question,\n  timestamp: new Date().toISOString()\n};"
+      },
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        112
+      ],
+      "id": "5ba81598-4f55-4af4-8d06-05c7e1649f6f"
+    },
+    {
+      "parameters": {
+        "chatId": "NewsBottestingBot",
+        "text": "HI test",
+        "replyMarkup": "forceReply",
+        "forceReply": {
+          "force_reply": true,
+          "selective": true
+        },
+        "additionalFields": {}
+      },
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        112
+      ],
+      "id": "fdbd8c32-2f5e-441f-b796-dd4ab81b5945",
+      "webhookId": "d035e389-8535-4085-95fa-25d303f04654",
+      "credentials": {
+        "telegramApi": {
+          "id": "X5crgT5xMCucVeOu",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## ⚡ Start here:",
+        "height": 224,
+        "width": 224,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        48
+      ],
+      "id": "1cec96d9-ca0a-41f9-bc59-1da79b51600c",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        112
+      ],
+      "id": "705c9c5f-48c7-4f23-b0bf-203d028e59ae",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Articles": {
+      "main": [
+        [
+          {
+            "node": "Generate Engagement Question",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Summary": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Engagement Question": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Results": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CSV File": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Split Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9997e69e-6194-4a72-87e1-1ae8941fc5d9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4ab19dbd6590b464b5862b308b06c446ead6ac90ed7df99537bf9afc39995595"
+  },
+  "id": "zuHIPQCbzlivbriD",
+  "tags": []
+}
